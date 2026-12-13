@@ -7,7 +7,7 @@ import java.util.concurrent.locks.ReentrantLock;
 public class InventoryService {
     private final ReentrantLock lock = new ReentrantLock();
     private Map<String , Integer> inventory = new HashMap<>();
-    void addProduct(String productId, int quantity) {
+    public void addProduct(String productId, int quantity) {
         inventory.put(productId, quantity);
     }
     public boolean reserverstock(int quantity,String productId)
@@ -24,8 +24,9 @@ public class InventoryService {
             lock.unlock();
         }
     }
-    int getAvailableStock(String productId)
+    public int getAvailableStock(String productId)
     {
+        // we use getOrDefalt not to throw null pointer exception if productId is not present in the inventory
         return inventory.getOrDefault(productId, 0);
     }
 

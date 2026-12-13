@@ -1,0 +1,66 @@
+package com.abdulla.orderengine.pipeline;
+
+import com.abdulla.orderengine.inventory.InventoryService;
+import com.abdulla.orderengine.model.Order;
+import com.abdulla.orderengine.queue.OrderQueue;
+import com.abdulla.orderengine.work.OrderProcessorWorker;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class OrderProcessingPipeline {
+
+    // Orchestrator mastero deal with all process and compine all classes
+    private final AtomicInteger processedCount = new AtomicInteger(0);
+    private final AtomicInteger rejectedCount = new AtomicInteger(0);
+
+    private final OrderQueue orderQueue;
+    private final InventoryService inventoryService;
+    private final ExecutorService executorService;
+
+
+    public OrderProcessingPipeline(OrderQueue orderQueue, InventoryService inventoryService,int countOfWorkers) {
+        this.orderQueue = orderQueue;
+        this.inventoryService = inventoryService;
+        this.executorService = Executors.newFixedThreadPool(countOfWorkers);
+
+        for (int i = 0; i < countOfWorkers; i++) {
+            executorService.submit(new OrderProcessorWorker(orderQueue, inventoryService, this));
+        }
+
+    }
+    public void submitOrder(Order order) {
+        orderQueue.addOrder(order);
+    }
+    public void shutdown() {
+        executorService.shutdownNow();
+
+        try{
+            if(!executorService.awaitTermination(5, TimeUnit.SECONDS))
+            {
+                executorService.shutdownNow();
+            }
+        }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+
+    }
+
+    public void incrementProcessed() {
+        processedCount.incrementAndGet();
+    }
+
+    public void incrementRejected() {
+        rejectedCount.incrementAndGet();
+    }
+
+    public int getProcessedCount() {
+        return processedCount.get();
+    }
+
+    public int getRejectedCount() {
+        return rejectedCount.get();
+    }
+
+}

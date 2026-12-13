@@ -1,17 +1,42 @@
 package org.example;
 
+import com.abdulla.orderengine.inventory.InventoryService;
+import com.abdulla.orderengine.model.Order;
+import com.abdulla.orderengine.pipeline.OrderProcessingPipeline;
+import com.abdulla.orderengine.queue.OrderQueue;
+
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     static void main() {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        IO.println(String.format("Hello and welcome!"));
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            IO.println("i = " + i);
-        }
+
+        OrderQueue orderQueue = new OrderQueue(10);
+        InventoryService inventoryService = new InventoryService();
+
+
+        OrderProcessingPipeline orderProcessingPipeline = new OrderProcessingPipeline(orderQueue, inventoryService, 5);
+
+        // handle the orders and inventory
+        inventoryService.addProduct("product1", 10);
+        inventoryService.addProduct("product3", 20);
+
+        // add some orders to the queue
+        orderProcessingPipeline.submitOrder(new Order(151,"product1", 5,null));
+        orderProcessingPipeline.submitOrder(new Order(152,"product2", 3,null));
+        orderProcessingPipeline.submitOrder(new Order(153,"product3", 7,null));
+
+
+
+            orderProcessingPipeline.shutdown();
+        // just count the processed and rejected orders which that have done depening on the orderprocessingPipeline class and invertoryService class
+        System.out.println("Processed: " + orderProcessingPipeline.getProcessedCount());
+        System.out.println("Rejected: " + orderProcessingPipeline.getRejectedCount());
+
+        System.out.println("Available stock for product1: " + inventoryService.getAvailableStock("product1"));
+
+
+
+
     }
 }

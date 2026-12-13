@@ -1,38 +1,43 @@
-package com.abdulla.orderengine.work;
+    package com.abdulla.orderengine.work;
 
-import com.abdulla.orderengine.inventory.InventoryService;
-import com.abdulla.orderengine.model.Order;
-import com.abdulla.orderengine.model.OrderStatus;
-import com.abdulla.orderengine.queue.OrderQueue;
+    import com.abdulla.orderengine.inventory.InventoryService;
+    import com.abdulla.orderengine.model.Order;
+    import com.abdulla.orderengine.model.OrderStatus;
+    import com.abdulla.orderengine.pipeline.OrderProcessingPipeline;
+    import com.abdulla.orderengine.queue.OrderQueue;
 
-public class OrderProcessorWorker implements Runnable  {
+    public class OrderProcessorWorker implements Runnable  {
 
-    OrderQueue orderQueue;
-    InventoryService inventoryService;
+        OrderQueue orderQueue;
+        InventoryService inventoryService;
+        OrderProcessingPipeline orderProcessingPipeline;
 
-    public OrderProcessorWorker(OrderQueue orderQueue, InventoryService inventoryService) {
-        this.orderQueue = orderQueue;
-        this.inventoryService = inventoryService;
-    }
+        public OrderProcessorWorker(OrderQueue orderQueue, InventoryService inventoryService, OrderProcessingPipeline orderProcessingPipeline) {
+            this.orderQueue = orderQueue;
+            this.inventoryService = inventoryService;
+            this.orderProcessingPipeline = orderProcessingPipeline;
+        }
 
-    @Override
-    public void run() {
-        while (!Thread.currentThread().isInterrupted())
-        {
-            Order order = orderQueue.takeOrder();
-            if(order == null)
+        @Override
+        public void run() {
+            while (!Thread.currentThread().isInterrupted())
             {
-                break;
-            }
-            else {
-                if(inventoryService.reserverstock(order.getQuantity(), order.getProductId()))
+                Order order = orderQueue.takeOrder();
+                if(order == null)
                 {
-                    order.setStatus(OrderStatus.Reserved);
+                    break;
                 }
                 else {
-                    order.setStatus(OrderStatus.Rejected);
+                    if(inventoryService.reserverstock(order.getQuantity(), order.getProductId()))
+                    {
+                        order.setStatus(OrderStatus.Reserved);
+                        orderProcessingPipeline.incrementProcessed();
+                    }
+                    else {
+                        order.setStatus(OrderStatus.Rejected);
+                        orderProcessingPipeline.incrementRejected();
+                    }
                 }
             }
         }
     }
-}
