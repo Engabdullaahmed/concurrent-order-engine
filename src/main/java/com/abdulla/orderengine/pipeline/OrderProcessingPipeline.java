@@ -35,16 +35,17 @@ public class OrderProcessingPipeline {
         orderQueue.addOrder(order);
     }
     public void shutdown() {
-        executorService.shutdownNow();
+        executorService.shutdown();
 
         try{
             if(!executorService.awaitTermination(5, TimeUnit.SECONDS))
             {
-                executorService.shutdownNow();
+                executorService.shutdownNow(); // must close if not closed after 5 seconds
             }
         }
-        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-
+        catch (InterruptedException e) {
+            executorService.shutdownNow();
+            Thread.currentThread().interrupt(); }
     }
 
     public void incrementProcessed() {

@@ -8,6 +8,10 @@
 
     public class OrderProcessorWorker implements Runnable  {
 
+        // like an persone at stay at factory production line
+        // at his front production line order queue (orderqueu)
+        // and at his back production line inventory service  (inventoryService)
+        // at upove head screen of setting and monitoring the production line (orderProcessingPipeline)
         OrderQueue orderQueue;
         InventoryService inventoryService;
         OrderProcessingPipeline orderProcessingPipeline;
