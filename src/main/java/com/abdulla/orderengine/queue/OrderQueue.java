@@ -13,7 +13,7 @@ public class OrderQueue {
     private final int size;
     // check if i finish all order or not and deal with that as object
     // like marker to tell the worker that there is no more order to process and he can stop processing and exit the thread
-    public static final Order POISON_PILL = new Order(0l, "POISON_PILL", 0, OrderStatus.Rejected);
+    public static final Order POISON_PILL = new Order(0L, "POISON_PILL", 0, OrderStatus.Rejected);
 
     public OrderQueue(int size) {
         if (size <= 0) {
@@ -49,7 +49,7 @@ public class OrderQueue {
     public int getSize() {
         return size;
     }
-    
+
     public static boolean isPoisonPill(Order order) {
         return order == POISON_PILL;
     }
