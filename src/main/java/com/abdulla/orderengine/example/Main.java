@@ -2,40 +2,66 @@ package com.abdulla.orderengine.example;
 
 import com.abdulla.orderengine.inventory.InventoryService;
 import com.abdulla.orderengine.model.Order;
+import com.abdulla.orderengine.model.OrderStatus;
 import com.abdulla.orderengine.pipeline.OrderProcessingPipeline;
 import com.abdulla.orderengine.queue.OrderQueue;
+
+import java.util.Map;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     public static void main() {
 
+        Map<String, Integer> initialStock = Map.of(
+                "SKU-1", 500,
+                "SKU-2", 300
+        );
+        InventoryService inventoryService = new InventoryService();
+        initialStock.forEach(inventoryService::addProduct);
+
+
+        int workers = 4;
+        int totalOrders = 2000;
+        String[] skus = {"SKU-1", "SKU-2"};
 
         OrderQueue orderQueue = new OrderQueue(10);
-        InventoryService inventoryService = new InventoryService();
 
+        OrderProcessingPipeline orderProcessingPipeline = new OrderProcessingPipeline(orderQueue, inventoryService, workers);
 
-        OrderProcessingPipeline orderProcessingPipeline = new OrderProcessingPipeline(orderQueue, inventoryService, 5);
-
-        // handle the orders and inventory
-        inventoryService.addProduct("product1", 10);
-        inventoryService.addProduct("product3", 20);
-
-        // add some orders to the queue
-        orderProcessingPipeline.submitOrder(new Order(151,"product1", 15,null));
-        orderProcessingPipeline.submitOrder(new Order(152,"product2", 3,null));
-        orderProcessingPipeline.submitOrder(new Order(153,"product3", 7,null));
-
-
+        for (int i = 0; i < totalOrders; i++) {
+            String sku = skus[i % skus.length]; // switch between SKU-1 and SKU-2 for each order
+            Order order = new Order(i + 1, sku, 1, OrderStatus.PENDING);
+            orderProcessingPipeline.submitOrder(order);
+        }
 
         orderProcessingPipeline.shutdown();
-        // just count the processed and rejected orders which that have done depening on the orderprocessingPipeline class and invertoryService class
-        System.out.println("Processed: " + orderProcessingPipeline.getProcessedCount());
-        System.out.println("Rejected: " + orderProcessingPipeline.getRejectedCount());
 
-        System.out.println("Available stock for product1: " + inventoryService.getAvailableStock("product1"));
+        int processed = orderProcessingPipeline.getProcessedCount();
+        int rejected = orderProcessingPipeline.getRejectedCount();
+
+        int remainingSku1 = inventoryService.getAvailableStock("SKU-1");
+        int remainingSku2 = inventoryService.getAvailableStock("SKU-2");
+        int totalRemaining = remainingSku1 + remainingSku2;
 
 
+        int totalInitial = initialStock.values().stream().mapToInt(Integer::intValue).sum();
+
+        System.out.println("Processed: " + processed + " | Rejected: " + rejected);
+        System.out.println("Remaining SKU-1: " + remainingSku1 + " | Remaining SKU-2: " + remainingSku2);
+
+        boolean countsMatch = (processed + rejected) == totalOrders;
+        boolean stockNonNegative = remainingSku1 >= 0 && remainingSku2 >= 0;
+        boolean exactConservation = (totalInitial - totalRemaining) == processed;
+
+        if (countsMatch && stockNonNegative && exactConservation) {
+            System.out.println("RESULT: PASS");
+        } else {
+            System.out.println("RESULT: FAIL");
+            throw new IllegalStateException("Validation failed: countsMatch=" + countsMatch
+                    + ", stockNonNegative=" + stockNonNegative
+                    + ", exactConservation=" + exactConservation);
+        }
 
 
     }
