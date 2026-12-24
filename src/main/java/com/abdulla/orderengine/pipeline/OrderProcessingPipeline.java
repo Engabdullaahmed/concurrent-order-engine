@@ -19,11 +19,16 @@ public class OrderProcessingPipeline {
     private final OrderQueue orderQueue;
     private final InventoryService inventoryService;
     private final ExecutorService executorService;
+    private final int countOfWorkers;
 
 
-    public OrderProcessingPipeline(OrderQueue orderQueue, InventoryService inventoryService,int countOfWorkers) {
+    public OrderProcessingPipeline(OrderQueue orderQueue, InventoryService inventoryService, int countOfWorkers) {
         this.orderQueue = orderQueue;
         this.inventoryService = inventoryService;
+        if (countOfWorkers <= 0) {
+            throw new IllegalArgumentException("countOfWorkers must be greater than 0");
+        }
+        this.countOfWorkers = countOfWorkers;
         this.executorService = Executors.newFixedThreadPool(countOfWorkers);
 
         for (int i = 0; i < countOfWorkers; i++) {
@@ -31,21 +36,26 @@ public class OrderProcessingPipeline {
         }
 
     }
+
     public void submitOrder(Order order) {
         orderQueue.addOrder(order);
+
     }
+
     public void shutdown() {
+        for (int i = 0; i < countOfWorkers; i++) {
+            orderQueue.addOrder(OrderQueue.POISON_PILL);
+        }
         executorService.shutdown();
 
-        try{
-            if(!executorService.awaitTermination(5, TimeUnit.SECONDS))
-            {
+        try {
+            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
                 executorService.shutdownNow(); // must close if not closed after 5 seconds
             }
-        }
-        catch (InterruptedException e) {
+        } catch (InterruptedException e) {
             executorService.shutdownNow();
-            Thread.currentThread().interrupt(); }
+            Thread.currentThread().interrupt();
+        }
     }
 
     public void incrementProcessed() {
